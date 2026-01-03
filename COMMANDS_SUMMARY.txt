@@ -1,0 +1,241 @@
+╔══════════════════════════════════════════════════════════════════════════╗
+║           🕷️  RUST WEB CRAWLER - COMPLETE COMMAND REFERENCE  🕷️           ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📋 TABLE OF CONTENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. Running the Crawler
+2. Reading Database Files  
+3. SQLite Queries
+4. Data Export
+5. Examples You Can Run Now
+6. Your Current Databases
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1️⃣  RUNNING THE CRAWLER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+A. Interactive Mode (Menu-driven)
+   cargo run
+   
+   Features:
+   - ✅ Crawl websites
+   - ✅ Search indexed content  
+   - ✅ View statistics
+   - ✅ Guided setup
+
+B. Test Examples (Pre-configured)
+
+   # JavaScript-heavy site test
+   cargo run --example test_js_site
+   
+   # Full Chevrolet crawl (20 pages)
+   cargo run --example test_chevrolet_full
+   
+   # Multi-site stealth test (5 sites)
+   cargo run --example test_multiple_sites
+   
+   # Stealth mode verification
+   cargo run --example test_stealth
+   
+   # Single-page tests
+   cargo run --example test_chevrolet
+
+C. Build Release (Faster)
+   cargo build --release
+   ./target/release/rust-crawler
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2️⃣  READING DATABASE FILES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+A. List All Databases
+   ls -lh *.db
+   
+B. Read with Rust Program
+   # Default database
+   cargo run --example read_db
+   
+   # Specific database
+   cargo run --example read_db chevrolet_full.db
+   cargo run --example read_db test_tesla.db
+   
+   Shows:
+   - Page count
+   - URLs and titles
+   - Content previews
+   - Link counts
+
+C. Count Pages Across All Databases
+   for db in *.db; do \
+     echo "$db: $(sqlite3 $db 'SELECT COUNT(*) FROM pages;') pages"; \
+   done
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3️⃣  SQLITE QUERIES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+A. Quick Queries (One-liners)
+
+   # Count pages
+   sqlite3 chevrolet_full.db "SELECT COUNT(*) FROM pages;"
+   
+   # List URLs
+   sqlite3 chevrolet_full.db "SELECT url FROM pages;"
+   
+   # URLs and titles
+   sqlite3 chevrolet_full.db "SELECT url, title FROM pages LIMIT 10;"
+   
+   # Search content
+   sqlite3 chevrolet_full.db \
+     "SELECT url FROM pages WHERE text_content LIKE '%electric%';"
+
+B. Interactive Mode
+   sqlite3 chevrolet_full.db
+   
+   # Inside SQLite prompt:
+   .tables                          -- Show tables
+   .schema pages                    -- Show structure
+   SELECT * FROM pages LIMIT 3;     -- View data
+   .quit                            -- Exit
+
+C. Formatted Output
+   # Column format
+   sqlite3 -header -column chevrolet_full.db \
+     "SELECT url, title, status_code FROM pages;"
+   
+   # Line format (easier to read)
+   sqlite3 -line chevrolet_full.db \
+     "SELECT * FROM pages LIMIT 1;"
+
+D. Common Queries
+
+   # Statistics
+   SELECT 
+     COUNT(*) as total_pages,
+     AVG(LENGTH(text_content)) as avg_text_length
+   FROM pages;
+   
+   # Group by status
+   SELECT status_code, COUNT(*) as count
+   FROM pages
+   GROUP BY status_code;
+   
+   # Find largest pages
+   SELECT url, LENGTH(content) as size
+   FROM pages
+   ORDER BY size DESC
+   LIMIT 10;
+   
+   # Pages by depth
+   SELECT depth, COUNT(*) as count
+   FROM pages
+   GROUP BY depth;
+   
+   # Recent crawls
+   SELECT url, crawled_at
+   FROM pages
+   ORDER BY crawled_at DESC;
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4️⃣  DATA EXPORT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+A. Export to CSV
+   sqlite3 -header -csv chevrolet_full.db \
+     "SELECT * FROM pages;" > pages.csv
+   
+   # Specific columns
+   sqlite3 -header -csv chevrolet_full.db \
+     "SELECT url, title, status_code FROM pages;" > urls.csv
+
+B. Export to JSON
+   sqlite3 chevrolet_full.db << 'SQL'
+   .mode json
+   .output pages.json
+   SELECT * FROM pages;
+   .output stdout
+SQL
+
+C. Export URLs Only
+   sqlite3 -list chevrolet_full.db \
+     "SELECT url FROM pages;" > urls.txt
+
+D. Backup Database
+   # Simple copy
+   cp chevrolet_full.db backup_$(date +%Y%m%d).db
+   
+   # SQLite backup command
+   sqlite3 chevrolet_full.db ".backup backup.db"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5️⃣  EXAMPLES YOU CAN RUN RIGHT NOW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# View Chevrolet data
+cargo run --example read_db chevrolet_full.db
+
+# Count all pages
+for db in *.db; do \
+  echo "$db: $(sqlite3 $db 'SELECT COUNT(*) FROM pages;') pages"; \
+done
+
+# Export Chevrolet URLs
+sqlite3 -list chevrolet_full.db "SELECT url FROM pages;" > chevy_urls.txt
+
+# Search for electric vehicles
+sqlite3 chevrolet_full.db \
+  "SELECT url, title FROM pages WHERE text_content LIKE '%electric%';"
+
+# Interactive exploration
+sqlite3 chevrolet_full.db
+# Type: SELECT * FROM pages;
+
+# Run a new crawl
+cargo run
+
+# Test crawling Nike, Tesla, Airbnb
+cargo run --example test_multiple_sites
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+6️⃣  YOUR CURRENT DATABASES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+chevrolet_full.db (8.1M)      - 22 pages from full crawl ✅
+test_tesla.db (2.1M)          - 1 page, stealth mode test ✅
+test_nike.db (832K)           - 1 page, stealth mode test ✅  
+test_airbnb.db (5.1M)         - 4 pages, stealth mode test ✅
+test_chevrolet_stealth.db     - 3 pages, stealth verification ✅
+test_js.db (48K)              - 3 pages, JS rendering test ✅
+search_engine.db (320K)       - 2 pages, interactive mode
+test_medium.db (128K)         - 1 page, Cloudflare challenge
+test_reddit.db (20K)          - 0 pages (failed, advanced protection)
+
+Total Data Crawled: ~17 MB across 11 databases
+Total Pages: 38 pages successfully crawled
+Success Rate: 80% (4/5 on multi-site test)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 DOCUMENTATION FILES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+QUICK_START.md       - Quick reference guide
+USAGE.md             - Comprehensive documentation
+COMMANDS_SUMMARY.txt - This file
+
+View with:
+   cat QUICK_START.md
+   cat USAGE.md
+   cat COMMANDS_SUMMARY.txt
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎉 START CRAWLING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Try this now:
+   1. cargo run --example read_db chevrolet_full.db
+   2. cargo run
+   3. sqlite3 chevrolet_full.db
+
+Your crawler is ready to use! 🚀
